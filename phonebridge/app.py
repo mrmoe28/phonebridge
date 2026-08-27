@@ -14,6 +14,7 @@ import base64
 import json
 import mimetypes
 import os
+import subprocess
 import threading
 import traceback
 from concurrent.futures import ThreadPoolExecutor
@@ -131,6 +132,16 @@ class Bridge:
             self.cfg.set_dir(album, picked)
         return picked
 
+    def open_folder(self, params: dict) -> bool:
+        """Open a folder in the file manager. Only ever a directory we saved to."""
+        path = params.get("path") or ""
+        if not path or not os.path.isdir(path):
+            raise D.DeviceError("That folder is not there any more.")
+        subprocess.Popen(["xdg-open", path],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+        return True
+
     def save(self, params: dict) -> dict:
         album = params.get("album") or ""
         keys = [k for k in (params.get("keys") or []) if k in self.items]
@@ -200,7 +211,7 @@ class Window:
         method = req.get("method")
         params = req.get("params") or {}
         fn = getattr(self.bridge, method, None) if method in {
-            "scan", "dest", "thumb", "choose_folder", "save"} else None
+            "scan", "dest", "thumb", "choose_folder", "save", "open_folder"} else None
         if fn is None:
             self._reply(rid, False, f"unknown method: {method}")
             return

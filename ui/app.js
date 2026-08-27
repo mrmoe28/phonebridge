@@ -49,12 +49,21 @@ window.pb = {
   toast, setDevice, reload: load,
 };
 
-function toast(msg, bad = false) {
+function toast(msg, bad = false, action = null) {
   const t = $('#toast');
-  t.textContent = msg;
+  t.textContent = '';
+  const span = el('span'); span.textContent = msg;
+  t.appendChild(span);
+  if (action) {
+    const b = el('button', 'toast-action');
+    b.textContent = action.label;
+    b.onclick = action.run;
+    t.appendChild(b);
+  }
   t.className = 'toast show' + (bad ? ' bad' : '');
   clearTimeout(t._t);
-  t._t = setTimeout(() => { t.className = 'toast'; }, 3400);
+  // An actionable toast sticks around long enough to actually click it.
+  t._t = setTimeout(() => { t.className = 'toast'; }, action ? 9000 : 3400);
 }
 
 function setDevice(d) {
@@ -201,7 +210,11 @@ $('#btn-save').onclick = async () => {
   S.busy = true; syncActions();
   try {
     const r = await call('save', { album: S.current, keys: [...S.selected] });
-    toast(r.failed ? `Saved ${r.saved}, ${r.failed} failed → ${r.dir}` : `Saved ${r.saved} to ${r.dir}`, !!r.failed);
+    const msg = r.failed ? `Saved ${r.saved}, ${r.failed} failed` : `Saved ${r.saved} to ${r.dir}`;
+    const openIt = r.saved
+      ? { label: 'Open folder', run: () => call('open_folder', { path: r.dir }).catch((e) => toast(String(e.message || e), true)) }
+      : null;
+    toast(msg, !!r.failed, openIt);
     S.selected.clear();
     document.querySelectorAll('.tile.sel').forEach((t) => t.classList.remove('sel'));
   } catch (e) {
