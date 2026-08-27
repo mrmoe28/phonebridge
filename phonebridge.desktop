@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Phone Bridge
+Comment=Browse and save photos and videos from your phone
+Exec=/home/mrmoe28/Desktop/repos/phonebridge/phonebridge-app
+Icon=phone
+Terminal=false
+Categories=Utility;FileTools;
+StartupWMClass=Phone Bridge

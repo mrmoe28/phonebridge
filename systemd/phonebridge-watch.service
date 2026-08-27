@@ -1,0 +1,16 @@
+[Unit]
+Description=Phone Bridge - open the dashboard when the phone is plugged in
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+Environment=DISPLAY=:0
+Environment=PYTHONUNBUFFERED=1
+WorkingDirectory=/home/mrmoe28/Desktop/repos/phonebridge
+ExecStart=/usr/bin/python3 -m phonebridge.watcher
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

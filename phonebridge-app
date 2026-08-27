@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Launch Phone Bridge. Single-instance: focuses the existing window instead of
+# opening a second one when the cable is re-seated.
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+# Single instance. Match the window, not a process pattern -- `pgrep -f
+# "python3 -m phonebridge"` also matches this very script's own command line.
+if command -v wmctrl >/dev/null 2>&1 && wmctrl -l | grep -q "Phone Bridge"; then
+  wmctrl -a "Phone Bridge"
+  exit 0
+fi
+exec python3 -m phonebridge "$@"

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone Bridge</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">Phone Bridge</div>
+    <div class="device" id="device"><span class="dot off"></span><span id="device-name">Looking for phone…</span></div>
+    <div class="filters">
+      <button class="chip on" data-kind="all">All</button>
+      <button class="chip" data-kind="image">Photos</button>
+      <button class="chip" data-kind="video">Videos</button>
+    </div>
+  </header>
+
+  <main>
+    <aside>
+      <div class="side-label">Albums</div>
+      <div id="albums"></div>
+    </aside>
+
+    <section class="pane" id="pane">
+      <div class="empty"><div class="spinner"></div><p>Reading your phone…</p></div>
+    </section>
+  </main>
+
+  <div class="actions" id="actions">
+    <span class="count"><b id="sel-count">0</b> selected</span>
+    <div class="bar" id="bar" style="display:none"><i></i></div>
+    <button class="btn" id="btn-clear">Clear</button>
+    <button class="btn" id="btn-folder">Change folder…</button>
+    <button class="btn primary" id="btn-save">Save to desktop</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
