@@ -210,7 +210,7 @@ $('#btn-save').onclick = async () => {
   S.busy = true; syncActions();
   try {
     const r = await call('save', { album: S.current, keys: [...S.selected] });
-    const msg = r.failed ? `Saved ${r.saved}, ${r.failed} failed` : `Saved ${r.saved} to ${r.dir}`;
+    const msg = r.failed ? `Saved ${r.saved}, ${r.failed} failed` : `Saved ${r.saved} to ${r.dir_display || r.dir}`;
     const openIt = r.saved
       ? { label: 'Open folder', run: () => call('open_folder', { path: r.dir }).catch((e) => toast(String(e.message || e), true)) }
       : null;

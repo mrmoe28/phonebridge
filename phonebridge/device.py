@@ -15,6 +15,9 @@ from dataclasses import dataclass, field
 
 ADB = "adb"
 
+# PHONEBRIDGE_DEMO=1 runs against generated sample media instead of a phone.
+DEMO = os.environ.get("PHONEBRIDGE_DEMO") == "1"
+
 # MediaStore columns we ask for, in this order.
 _COLS = ["_id", "_data", "_display_name", "_size", "date_modified",
          "mime_type", "bucket_display_name", "duration"]
@@ -95,6 +98,8 @@ def list_devices() -> list[Device]:
     A phone plugged in AND on wifi shows up twice with the same model; the USB
     entry is preferred because it is ~10x faster.
     """
+    if DEMO:
+        return [Device(serial="demo", model="Demo_Phone", transport="usb")]
     try:
         out = _run([ADB, "devices", "-l"], timeout=20)
     except (DeviceError, FileNotFoundError):
@@ -202,8 +207,12 @@ def _query(dev: Device, uri: str, cols: list[str], kind: str) -> list[MediaItem]
 
 def scan(dev: Device) -> list[Album]:
     """Every photo and video on the phone, grouped into albums, newest first."""
-    items = _query(dev, _URI_IMAGES, _IMG_COLS, "image")
-    items += _query(dev, _URI_VIDEO, _COLS, "video")
+    if DEMO:
+        from . import demo
+        items = [MediaItem(**row) for row in demo.ensure_media()]
+    else:
+        items = _query(dev, _URI_IMAGES, _IMG_COLS, "image")
+        items += _query(dev, _URI_VIDEO, _COLS, "video")
 
     by_bucket: dict[str, Album] = {}
     for it in items:
@@ -223,6 +232,9 @@ def read_bytes(dev: Device, remote_path: str, limit: int | None = None,
     exec-out is used rather than `adb pull` so nothing lands on disk unless the
     caller wants it. `limit` caps the read for thumbnailing large videos.
     """
+    if DEMO:
+        from . import demo
+        return demo.read_bytes(remote_path, limit)
     quoted = shlex.quote(remote_path)
     cmd = f"cat {quoted}" if limit is None else f"dd if={quoted} bs=65536 count={limit // 65536 + 1} 2>/dev/null"
     p = subprocess.run([ADB, "-s", dev.serial, "exec-out", cmd],
@@ -251,6 +263,11 @@ def save_to(dev: Device, item: MediaItem, dest_dir: str) -> str:
         n += 1
 
     part = final + ".part"
+    if DEMO:
+        import shutil
+        shutil.copyfile(item.path, part)
+        os.replace(part, final)
+        return final
     quoted = shlex.quote(item.path)
     with open(part, "wb") as fh:
         p = subprocess.run([ADB, "-s", dev.serial, "exec-out", f"cat {quoted}"],

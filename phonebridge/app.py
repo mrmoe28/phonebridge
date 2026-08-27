@@ -31,6 +31,16 @@ from . import thumbs as T  # noqa: E402
 UI_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ui")
 
 
+def _tilde(path: str) -> str:
+    """Collapse $HOME to ~ so the UI never puts a username on screen."""
+    home = os.path.expanduser("~")
+    if path == home:
+        return "~"
+    if path.startswith(home + os.sep):
+        return "~" + path[len(home):]
+    return path
+
+
 class Bridge:
     """Implements the methods app.js calls."""
 
@@ -75,7 +85,9 @@ class Bridge:
         }
 
     def dest(self, params: dict) -> str:
-        return self.cfg.dir_for(params.get("album") or "")
+        """Display form of the save folder. Display only -- save() and
+        open_folder() both resolve the real path themselves."""
+        return _tilde(self.cfg.dir_for(params.get("album") or ""))
 
     def thumb(self, params: dict) -> bool:
         """Generate one thumbnail off-thread and push it to the page."""
@@ -160,7 +172,10 @@ class Bridge:
 
         if errors:
             print("[phonebridge] save errors:\n  " + "\n  ".join(errors[:8]))
-        return {"saved": saved, "failed": failed, "dir": dest}
+        # `dir` is the real path (used by open_folder); `dir_display` is what
+        # the toast shows, with $HOME collapsed to ~.
+        return {"saved": saved, "failed": failed,
+                "dir": dest, "dir_display": _tilde(dest)}
 
 
 class Window:

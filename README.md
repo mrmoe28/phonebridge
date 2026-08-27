@@ -6,6 +6,8 @@ into a folder you choose.
 
 **It never writes to or deletes anything on the phone.** Copy only, by design.
 
+![Phone Bridge](docs/screenshot.png)
+
 ---
 
 ## Why this exists
@@ -48,6 +50,16 @@ Tested on Linux Mint 22 / Ubuntu 24.04 with a Galaxy S25 on Android 16. It
 should work on any Android device and any GTK3 desktop; if it doesn't, please
 open an issue with the output of `adb devices -l`.
 
+## Try it without a phone
+
+```bash
+PHONEBRIDGE_DEMO=1 python3 -m phonebridge
+```
+
+Runs the whole app against a generated sample library — no device, no adb, no
+setup. The sample images are drawn procedurally with Pillow on first run and
+cached in `~/.cache/phonebridge/demo`. That's what the screenshot above shows.
+
 ## What it does
 
 - Every album on the phone in a sidebar, with counts and sizes
@@ -81,6 +93,7 @@ rm -rf ~/.cache/phonebridge ~/.config/phonebridge
 | `phonebridge/config.py` | Per-album save folders, in `~/.config/phonebridge/config.json` |
 | `phonebridge/app.py` | GTK3 window + WebKit view + the JS↔Python bridge |
 | `phonebridge/watcher.py` | Watches USB, opens the window on plug-in |
+| `phonebridge/demo.py` | Generated sample library for `PHONEBRIDGE_DEMO=1` |
 | `ui/` | The interface — plain HTML/CSS/JS, no build step, no framework |
 
 No build step and no `node_modules`. Edit `ui/app.css` and restart.
@@ -132,6 +145,8 @@ It will kill your own terminal. Match on `/proc/<pid>/cmdline` argv instead.
 Issues and PRs welcome. This was built against one phone on one distro, so
 reports from other hardware are genuinely useful — especially non-Samsung
 devices, where album layout and USB descriptors may differ.
+
+`PHONEBRIDGE_DEMO=1` lets you work on the UI without a device attached.
 
 ## License
 
