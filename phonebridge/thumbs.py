@@ -1,17 +1,18 @@
 """Thumbnail generation and on-disk cache.
 
-Android 16 removed the MediaStore thumbnails table (verified: the
+Android 16 removed the MediaStore thumbnails table (the
 content://media/external/images/thumbnails query returns "No result found"),
 so every thumbnail is produced on this side.
 
-Videos are the expensive case. Measured on Moe's SM-S948U over USB:
+Videos are the expensive case. Whether a cheap partial read is enough depends
+on where the MP4 stores its index (`moov`). Measured on a Galaxy S25 over USB:
 
-    album              moov at    4MB read   result
-    Camera             36         0.19s      works
-    Meta AI            32         0.19s      works
-    Movies             end        0.20s      needs 12MB
-    Cinecaster         40         0.30s      needs full file
-    Screen recordings  end        0.40s      needs full file
+    source              moov at    4MB read   result
+    camera photos/video 36         0.19s      works
+    smart-glasses clips 32         0.19s      works
+    downloaded video    end        0.20s      needs 12MB
+    screen captures     40         0.30s      needs the whole file
+    screen recordings   end        0.40s      needs the whole file
 
 Hence the escalating ladder below: cheap partial reads first, full pull only
 when the file genuinely stores its index at the end.
@@ -64,10 +65,10 @@ def _image_thumb(dev: D.Device, item: D.MediaItem, dest: str) -> str | None:
 def _frame_from(blob: bytes, dest: str, seek: float = 0.0) -> str | None:
     """Ask ffmpeg for one frame out of a (possibly truncated) video blob.
 
-    `seek` matters more than it looks: several of Moe's videos (Cinecaster
-    screen captures, Camera clips) open on a solid black frame, so grabbing
-    frame 0 yields a ~780-byte black JPEG that is technically valid and
-    completely useless. Callers walk a seek ladder instead.
+    `seek` matters more than it looks: plenty of real videos (screen captures
+    especially, but also plain camera clips) open on a solid black frame, so
+    grabbing frame 0 yields a ~780-byte black JPEG that is technically valid
+    and completely useless. Callers walk a seek ladder instead.
     """
     with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as fh:
         fh.write(blob)

@@ -5,9 +5,9 @@ RUN as root with no DISPLAY and kills anything still alive when the event
 finishes, so a GUI launched that way dies immediately. A user-session watcher
 sidesteps both problems.
 
-Matching is on the ADB interface descriptor (ff4201) rather than a product id:
-Samsung reports a different idProduct per USB mode, so `idProduct==6860` stops
-matching the moment the mode changes.
+Matching is on the ADB interface descriptor (ff4201) rather than a product id.
+Phones report a different idProduct per USB mode (Samsung uses 6860 for MTP),
+so a product-id match silently stops working the moment the mode changes.
 """
 from __future__ import annotations
 

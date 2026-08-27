@@ -1,9 +1,8 @@
 """GTK3 window hosting the WebKit UI, plus the JS<->Python bridge.
 
-Why WebKit rather than GTK widgets: the UI has to match Moe's Gemini-style
-design system, which is built on gradient-filled text and backdrop blur. GTK's
-CSS engine supports neither. WebKit2 4.1 is available through PyGObject with
-nothing to install, and was verified to render both.
+Why WebKit rather than GTK widgets: the interface leans on gradient-filled
+text and backdrop blur, and GTK's CSS engine supports neither. WebKit2 4.1
+comes with PyGObject, so it costs no extra dependency.
 
 Threading rule: adb work never runs on the GTK main thread. Every bridge method
 that touches the phone hands off to a worker and replies via GLib.idle_add.

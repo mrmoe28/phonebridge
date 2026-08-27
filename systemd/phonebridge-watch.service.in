@@ -7,7 +7,7 @@ PartOf=graphical-session.target
 Type=simple
 Environment=DISPLAY=:0
 Environment=PYTHONUNBUFFERED=1
-WorkingDirectory=/home/mrmoe28/Desktop/repos/phonebridge
+WorkingDirectory=@@APPDIR@@
 ExecStart=/usr/bin/python3 -m phonebridge.watcher
 Restart=on-failure
 RestartSec=5

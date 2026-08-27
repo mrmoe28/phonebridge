@@ -1,5 +1,5 @@
-/* Design tokens from Moe's dark-marketing-page system, on a slate-grey ground.
-   Same palette, adapted for a dense app surface rather than a landing page. */
+/* Design tokens: dark slate ground, cyan-to-blue gradient accents.
+   Change the values in :root to restyle the whole app. */
 :root {
   --slate:        #1a1d23;   /* dark slate grey page background */
   --slate-mid:    #21252c;

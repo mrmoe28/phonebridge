@@ -1,8 +1,8 @@
 """Talking to the phone over adb.
 
 Everything here addresses the device by SERIAL, never by transport id --
-transport ids rotate every time the cable is touched (observed 2102 -> 2103
-inside a single session).
+transport ids are reassigned every time the cable is touched (seen going
+2102 -> 2103 inside a single session), so anything holding one goes stale.
 """
 from __future__ import annotations
 

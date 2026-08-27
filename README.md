@@ -1,78 +1,138 @@
 # Phone Bridge
 
-Plug the phone in, a window opens showing every photo and video on it grouped
-by album, and you save what you want to a folder of your choosing.
+Plug your Android phone into a Linux machine and a window opens showing every
+photo and video on it, grouped by album, with a button to save what you want
+into a folder you choose.
 
-**It never writes to or deletes from the phone.** Copy only, by design.
+**It never writes to or deletes anything on the phone.** Copy only, by design.
 
+---
+
+## Why this exists
+
+Getting photos off an Android phone on Linux is worse than it should be. MTP
+mounts are flaky or missing entirely, cloud sync means uploading everything to
+somebody else, and `adb pull` from a terminal means knowing the paths by heart.
+
+Phone Bridge is the boring middle ground: plug in, look at your stuff, click
+what you want, choose where it goes.
+
+It also finds media the Gallery scatters around — smart-glasses imports, for
+instance, land in `Download/Meta AI/` rather than anywhere you'd think to look.
+Phone Bridge enumerates through Android's MediaStore, so it sees every album
+the Gallery sees.
+
+## Install
+
+```bash
+git clone https://github.com/mrmoe28/phonebridge.git
+cd phonebridge
+./install.sh
 ```
-./install.sh          # one time
+
+Then plug your phone in. It's also in your applications menu as **Phone Bridge**.
+
+### Requirements
+
+```bash
+sudo apt install adb ffmpeg python3-gi python3-pil python3-pyudev gir1.2-webkit2-4.1
 ```
 
-Then plug the phone in. Also on the applications menu as **Phone Bridge**.
+`install.sh` checks for all of these and tells you what's missing.
+
+Your phone needs **USB debugging** enabled (Settings → Developer options), and
+the first time you connect you'll get a prompt on the phone asking you to
+authorize the computer.
+
+Tested on Linux Mint 22 / Ubuntu 24.04 with a Galaxy S25 on Android 16. It
+should work on any Android device and any GTK3 desktop; if it doesn't, please
+open an issue with the output of `adb devices -l`.
+
+## What it does
+
+- Every album on the phone in a sidebar, with counts and sizes
+- Filter by Photos / Videos / All
+- Real thumbnails for photos *and* videos, cached on disk
+- Click to select; `Ctrl+A` selects everything shown, `Esc` clears
+- Per-album save folders — screenshots to one place, camera to another — each
+  remembered between runs
+- Verifies file size after every copy, so an unplug mid-transfer can't leave a
+  silently truncated file behind
+- "Open folder" straight from the save confirmation
+- Opens itself when you plug the phone in
+
+## Uninstall
+
+```bash
+systemctl --user disable --now phonebridge-watch.service
+rm -f ~/.config/systemd/user/phonebridge-watch.service
+rm -f ~/.local/share/applications/phonebridge.desktop
+rm -rf ~/.cache/phonebridge ~/.config/phonebridge
+```
 
 ---
 
 ## How it works
 
-| Piece | What it does |
+| File | Job |
 |---|---|
 | `phonebridge/device.py` | adb + Android MediaStore: find the phone, list albums, copy files |
 | `phonebridge/thumbs.py` | Thumbnails, cached in `~/.cache/phonebridge/thumbs` |
 | `phonebridge/config.py` | Per-album save folders, in `~/.config/phonebridge/config.json` |
 | `phonebridge/app.py` | GTK3 window + WebKit view + the JS↔Python bridge |
 | `phonebridge/watcher.py` | Watches USB, opens the window on plug-in |
-| `ui/` | The interface — plain HTML/CSS/JS |
+| `ui/` | The interface — plain HTML/CSS/JS, no build step, no framework |
 
-**adb, not MTP.** This machine has no MTP stack at all (no `gvfsd-mtp`, no
-`jmtpfs`), so the file-manager route does not exist here. adb is already
-authorized and reads at roughly 20 MB/s.
+No build step and no `node_modules`. Edit `ui/app.css` and restart.
 
-**WebKit, not GTK widgets.** The design system needs gradient-filled text and
-`backdrop-filter` blur. GTK's CSS engine supports neither; WebKit2 4.1 ships
-with PyGObject and does both.
+### Design notes, and the traps behind them
 
----
+Each of these cost real debugging time. They're written down so nobody has to
+rediscover them.
 
-## Things that are true and will bite you if forgotten
+**adb, not MTP.** MTP support on Linux is inconsistent and frequently just
+absent — no `gvfsd-mtp`, no `jmtpfs`, nothing in the file manager. adb is
+already there for anyone with developer options on, and reads at roughly
+20 MB/s.
 
-- **adb transport ids rotate.** Observed 2102 → 2103 within one session.
-  Everything addresses the phone by serial (`R3GYC0G1DZZ`).
-- **Never match `idProduct`.** Samsung reports a different product id per USB
-  mode, so `6860` stops matching the moment the mode changes. The watcher
-  matches the ADB interface descriptor `ff4201` instead.
-- **udev can't launch the GUI.** `RUN+=` runs as root with no `DISPLAY` and
-  kills anything still alive when the event completes. Hence a `systemd --user`
-  watcher rather than a udev rule.
-- **Android 16 removed the MediaStore thumbnails table.** Every thumbnail is
-  generated on this side.
-- **Half these videos open on a black frame.** Grabbing frame 0 yields a valid
-  ~780-byte black JPEG. `thumbs.py` walks a seek ladder (1s, 3s, 10%) and only
-  accepts a blank frame as a last resort.
-- **Some MP4s put their index at the end.** Camera and Meta AI clips thumbnail
-  from a 4 MB partial read in ~0.2s; Screen recordings and Cinecaster need the
-  whole file (~3s). The ladder in `_video_thumb` handles both.
-- **Don't `pkill -f "python3 -m phonebridge"`.** That pattern matches any shell
-  whose command line merely mentions it, including the one running the pkill.
-  It killed this session's shell once already.
+**Address the phone by serial, never by transport id.** adb transport ids get
+reassigned whenever the connection is re-established — one was seen going
+`2102` → `2103` within a single session. Code holding a transport id breaks
+minutes later with `no device with transport id`.
 
----
+**Never match a phone by `idProduct` in udev.** Phones report a different
+product id per USB mode (Samsung uses `6860` for MTP), so a product-id match
+silently stops working the moment the mode changes. Match the ADB interface
+descriptor `ff4201` instead — stable, and vendor-neutral.
 
-## Where things are
+**udev cannot launch your GUI.** A `RUN+=` rule executes as root with no
+`DISPLAY`, and udev kills anything still running when the event completes. The
+auto-open is a `systemd --user` service running a pyudev monitor inside the
+desktop session, which has neither problem.
 
-- Glasses media: `/sdcard/Download/Meta AI/` — *not* the Meta app's own
-  (empty) folder under `Android/media/com.facebook.stella`.
-- Saves default to `~/Desktop/Phone/<Album>/`; change per album with
-  **Change folder…** and it is remembered.
-- Thumbnail cache: `~/.cache/phonebridge/thumbs` — safe to delete any time.
+**Android 16 removed the MediaStore thumbnails table.** Querying
+`content://media/external/images/thumbnails` returns "No result found" on
+modern Android, so every thumbnail has to be generated locally.
 
-## Turning the auto-open off
+**Half of all videos open on a black frame.** Extracting frame 0 gives you a
+perfectly valid ~780-byte solid black JPEG. `thumbs.py` walks a seek ladder
+(1s, 3s, 10% of duration) and only accepts a blank frame as a last resort.
 
-```
-systemctl --user disable --now phonebridge-watch.service
-```
+**Some MP4s put their index at the end.** Where `moov` sits near the start, a
+4 MB partial read thumbnails a 142 MB video in about 0.2s. Where it doesn't —
+screen recordings especially — nothing short of the whole file works.
+`_video_thumb` escalates 4 MB → 12 MB → full rather than guessing.
 
-## Requirements
+**Don't `pkill -f "python3 -m phonebridge"`.** That pattern matches any shell
+whose command line merely mentions it, including the one running the `pkill`.
+It will kill your own terminal. Match on `/proc/<pid>/cmdline` argv instead.
 
-All already present on this machine: `adb`, `ffmpeg`, `python3-gi`,
-`gir1.2-webkit2-4.1`, `python3-pil`, `python3-pyudev`. `install.sh` checks.
+## Contributing
+
+Issues and PRs welcome. This was built against one phone on one distro, so
+reports from other hardware are genuinely useful — especially non-Samsung
+devices, where album layout and USB descriptors may differ.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

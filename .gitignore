@@ -1,2 +1,4 @@
+phonebridge.desktop
+systemd/phonebridge-watch.service
 __pycache__/
 *.pyc
